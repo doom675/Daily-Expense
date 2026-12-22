@@ -51,33 +51,130 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Set Android versionCode and versionName
+        run: |
+          VERSION_CODE="${{ github.run_number }}"
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          sed -i "s/versionCode [0-9]\+/versionCode ${VERSION_CODE}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
+          grep -E "applicationId|minSdkVersion|targetSdkVersion|versionCode|versionName" android/app/build.gradle
+
       - name: Apply Daily Expense app icon to Android
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick > /dev/null
           CMD=$(command -v magick || command -v convert)
           RES_DIR="android/app/src/main/res"
+
+          # Legacy launcher icons (Android 6–7.1)
           for pair in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
             folder="${pair%%:*}"
             size="${pair##*:}"
             mkdir -p "$RES_DIR/$folder"
             "$CMD" public/pwa-512x512.png -resize "${size}x${size}" "$RES_DIR/$folder/ic_launcher.png"
             "$CMD" public/pwa-maskable-512x512.png -resize "${size}x${size}" "$RES_DIR/$folder/ic_launcher_round.png"
+          done
+
+          # Adaptive icon foreground layers (108dp × density)
+          for pair in "mipmap-mdpi:108" "mipmap-hdpi:162" "mipmap-xhdpi:216" "mipmap-xxhdpi:324" "mipmap-xxxhdpi:432"; do
+            folder="${pair%%:*}"
+            size="${pair##*:}"
+            mkdir -p "$RES_DIR/$folder"
             "$CMD" public/pwa-maskable-512x512.png -resize "${size}x${size}" "$RES_DIR/$folder/ic_launcher_foreground.png"
           done
-          if [ -f "$RES_DIR/values/ic_launcher_background.xml" ]; then
-            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0F5C45</color>\n</resources>\n' > "$RES_DIR/values/ic_launcher_background.xml"
-          fi
 
-      - name: Build debug APK with Gradle
+          mkdir -p "$RES_DIR/values"
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0F5C45</color>\n</resources>\n' > "$RES_DIR/values/ic_launcher_background.xml"
+
+          mkdir -p "$RES_DIR/mipmap-anydpi-v26"
+          cat > "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+          cp "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml" "$RES_DIR/mipmap-anydpi-v26/ic_launcher_round.xml"
+
+      - name: Build release APK with Gradle
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
-      - name: Prepare APK artifact
+      - name: Align, sign (v1+v2+v3), and verify release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+
+          RELEASE_DIR="android/app/build/outputs/apk/release"
+          UNSIGNED_APK=$(ls "$RELEASE_DIR"/*.apk | head -n 1)
+          echo "Found release APK: $UNSIGNED_APK"
+
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS=$(ls -d "$SDK_ROOT/build-tools/"* | sort -V | tail -n 1)
+          echo "Using build-tools: $BUILD_TOOLS"
+
+          KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          ALIGNED_APK="$RUNNER_TEMP/aligned.apk"
           APK_NAME="Daily-Expense-v1.0.${{ github.run_number }}.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Using persistent release keystore from GitHub Secrets."
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            STORE_PASS="$KEYSTORE_PASSWORD"
+            SIGN_ALIAS="$KEY_ALIAS"
+            SIGN_KEY_PASS="$KEY_PASSWORD"
+            echo "USED_PERSISTENT_KEY=true" >> "$GITHUB_ENV"
+          else
+            echo "No release keystore secrets configured; generating release signing key for this build."
+            STORE_PASS=$(openssl rand -hex 24)
+            echo "::add-mask::$STORE_PASS"
+            SIGN_ALIAS="dailyexpense"
+            SIGN_KEY_PASS="$STORE_PASS"
+            keytool -genkeypair -noprompt \
+              -keystore "$KEYSTORE_PATH" \
+              -alias "$SIGN_ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$STORE_PASS" \
+              -keypass "$SIGN_KEY_PASS" \
+              -dname "CN=Daily Expense, OU=Mobile, O=Daily Expense PK, L=Islamabad, C=PK"
+            echo "USED_PERSISTENT_KEY=false" >> "$GITHUB_ENV"
+          fi
+
+          # Zipalign before signing (required for Android 11+ uncompressed resources.arsc / .so)
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+
+          # Sign with v1 (Android 6), v2 (Android 7–8), and v3 (Android 9–16) schemes
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias "$SIGN_ALIAS" \
+            --ks-pass "pass:$STORE_PASS" \
+            --key-pass "pass:$SIGN_KEY_PASS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$APK_NAME" \
+            "$ALIGNED_APK"
+
+          # Verify alignment, signature schemes, and non-debuggable release metadata
+          "$BUILD_TOOLS/zipalign" -c -p 4 "$APK_NAME"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_NAME"
+
+          BADGING=$("$BUILD_TOOLS/aapt2" dump badging "$APK_NAME")
+          printf '%s\n' "$BADGING" | sed -n '1,25p'
+          if printf '%s\n' "$BADGING" | grep -q "application-debuggable"; then
+            echo "ERROR: APK is still marked debuggable!" >&2
+            exit 1
+          fi
+
+          rm -f "$KEYSTORE_PATH" "$ALIGNED_APK"
+          ls -lh "$APK_NAME"
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
 
       - name: Publish APK to GitHub Releases
@@ -86,9 +183,17 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Daily Expense v1.0.${{ github.run_number }}
           body: |
-            Installable Android APK for **Daily Expense** (offline-first PKR expense tracker with Hijri dates, Urdu Hadiths, Calendar events, Reports, and Excel/PDF backup).
+            Installable **signed Release APK** for **Daily Expense** (offline-first PKR expense tracker with Hijri dates, Urdu Hadiths, Calendar events, Reports, and Excel/PDF backup).
 
-            Download the `.apk` file below and open it on your Android phone to install.
+            - Built as a **non-debuggable release** APK
+            - Verified with `zipalign` and `apksigner` (**v1 + v2 + v3** signatures, Android 6.0+)
+            - Incremented `versionCode` (`${{ github.run_number }}`)
+
+            ### How to install
+            1. If you have an older **Daily Expense** APK installed, **uninstall it first** (different signing keys cannot update in place).
+            2. Download `${{ env.APK_NAME }}` and tap to open it.
+            3. Allow **Install unknown apps** for your browser or Files app if prompted.
+            4. If Google Play Protect warns about an unknown app, tap **More details** -> **Install anyway**.
           files: ${{ env.APK_NAME }}
           make_latest: "true"
         env:
