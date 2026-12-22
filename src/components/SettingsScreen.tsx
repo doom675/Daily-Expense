@@ -728,7 +728,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               className="w-full min-h-[48px] rounded-[14px] bg-[#F6F5EF] border border-[#E6E3D8] text-[#17241F] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#ECE9DF] transition-colors"
             >
               <BookOpen className="w-4 h-4 text-[#0F5C45]" />
-              View today&apos;s Hadith
+              View Hadith
             </button>
           </section>
         </div>

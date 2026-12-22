@@ -112,6 +112,37 @@ export const HADITH_LIST: readonly HadithItem[] = [
   },
 ];
 
+const LAST_HADITH_INDEX_KEY = 'daily_expense_last_hadith_index';
+
+/**
+ * Returns the next Hadith in sequence every time the app opens,
+ * persisting the last shown index in localStorage so all 20 rotate
+ * without repeating back-to-back.
+ */
+export function getNextHadith(): HadithItem {
+  let prevIndex = -1;
+  try {
+    const raw = window.localStorage.getItem(LAST_HADITH_INDEX_KEY);
+    if (raw !== null) {
+      const parsed = Number.parseInt(raw, 10);
+      if (Number.isInteger(parsed) && parsed >= 0 && parsed < HADITH_LIST.length) {
+        prevIndex = parsed;
+      }
+    }
+  } catch {
+    // Fallback if localStorage is unavailable
+    prevIndex = Math.floor(Math.random() * HADITH_LIST.length);
+  }
+
+  const nextIndex = (prevIndex + 1) % HADITH_LIST.length;
+  try {
+    window.localStorage.setItem(LAST_HADITH_INDEX_KEY, String(nextIndex));
+  } catch {
+    // Ignore storage write errors
+  }
+  return HADITH_LIST[nextIndex];
+}
+
 /**
  * Returns one Hadith deterministically rotated daily using Asia/Karachi YYYY-MM-DD.
  */

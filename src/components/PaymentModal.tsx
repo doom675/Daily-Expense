@@ -247,7 +247,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
           <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[#E6E3D8]/70">
             <h2 id="payment-modal-title" className="text-lg font-bold text-[#17241F]">
-              {editingPayment ? 'Edit payment' : isIn ? 'Add payment in' : 'Add payment out'}
+              {editingPayment ? 'Edit payment' : isIn ? 'Add cash in' : 'Add cash out'}
             </h2>
             <button
               type="button"
@@ -271,7 +271,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     : 'text-[#56635D] hover:text-[#17241F]'
                 }`}
               >
-                + Payment in
+                + Cash in
               </button>
               <button
                 type="button"
@@ -282,7 +282,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     : 'text-[#56635D] hover:text-[#17241F]'
                 }`}
               >
-                - Payment out
+                - Cash out
               </button>
             </div>
 
@@ -430,8 +430,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   : editingPayment
                     ? 'Save changes'
                     : isIn
-                      ? 'Save payment in'
-                      : 'Save payment out'}
+                      ? 'Save cash in'
+                      : 'Save cash out'}
               </button>
 
               {editingPayment && onDelete && (

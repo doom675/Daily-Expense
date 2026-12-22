@@ -257,14 +257,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => onAddPayment('in')}
               className="min-h-[54px] rounded-[16px] bg-[#12704A] text-white text-[15px] font-bold shadow-[0_6px_16px_rgba(18,112,74,0.2)] hover:bg-[#0E5A3B] active:scale-[0.98] transition-all whitespace-nowrap px-3"
             >
-              + Payment in
+              + Cash in
             </button>
             <button
               type="button"
               onClick={() => onAddPayment('out')}
               className="min-h-[54px] rounded-[16px] bg-[#B3362B] text-white text-[15px] font-bold shadow-[0_6px_16px_rgba(179,54,43,0.2)] hover:bg-[#9B2C22] active:scale-[0.98] transition-all whitespace-nowrap px-3"
             >
-              - Payment out
+              - Cash out
             </button>
           </div>
 
@@ -340,7 +340,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="bg-white rounded-[20px] border border-[#E6E3D8]/90 px-5 py-10 text-center">
               <p className="text-[15px] font-semibold text-[#17241F]">No payments yet today</p>
               <p className="text-[13.5px] text-[#56635D] mt-1">
-                Tap + Payment in or - Payment out above to record your first entry.
+                Tap + Cash in or - Cash out above to record your first entry.
               </p>
             </div>
           ) : (

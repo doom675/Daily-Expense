@@ -586,8 +586,8 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               className="w-full min-h-[44px] px-3 rounded-[12px] bg-[#F6F5EF] border border-[#E6E3D8] text-[13.5px] font-medium text-[#17241F] focus:outline-none focus:border-[#0F5C45]"
             >
               <option value="all">All (In &amp; Out)</option>
-              <option value="in">Payment in only</option>
-              <option value="out">Payment out only</option>
+              <option value="in">Cash in only</option>
+              <option value="out">Cash out only</option>
             </select>
           </div>
         </div>

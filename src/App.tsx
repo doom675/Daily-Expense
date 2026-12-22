@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {BottomNav} from './components/BottomNav';
 import {CalendarScreen} from './components/CalendarScreen';
 import {EventModal} from './components/EventModal';
@@ -7,7 +7,7 @@ import {HomeScreen} from './components/HomeScreen';
 import {PaymentModal} from './components/PaymentModal';
 import {ReportsScreen} from './components/ReportsScreen';
 import {SettingsScreen} from './components/SettingsScreen';
-import {getDailyHadith} from './data/hadith';
+import {getNextHadith} from './data/hadith';
 import {
   bulkPutRestoreData,
   createId,
@@ -72,9 +72,10 @@ export default function App() {
     refresh: refreshWeather,
   } = useWeather(activeWeatherLocation);
 
-  // Daily Hadith popup — opens every time the app opens
+  // Hadith popup — changes and opens every time the app opens
   const [hadithOpen, setHadithOpen] = useState(true);
-  const dailyHadith = useMemo(() => getDailyHadith(todayStr), [todayStr]);
+  const [currentHadith, setCurrentHadith] = useState(() => getNextHadith());
+  const hiddenAtRef = useRef<number | null>(null);
 
   // Add / Edit payment modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -106,6 +107,24 @@ export default function App() {
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Show the next Hadith when returning to the app from background (e.g. mobile PWA/APK)
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now();
+      } else if (document.visibilityState === 'visible' && hiddenAtRef.current !== null) {
+        const awayMs = Date.now() - hiddenAtRef.current;
+        hiddenAtRef.current = null;
+        if (awayMs >= 15_000 && !modalOpen && !eventModalOpen) {
+          setCurrentHadith(getNextHadith());
+          setHadithOpen(true);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [modalOpen, eventModalOpen]);
 
   // Prevent background page scrolling while top-level modals are open
   useEffect(() => {
@@ -474,7 +493,6 @@ export default function App() {
             payments={payments}
             events={events}
             resolveNames={resolveNames}
-            onAddPaymentForDate={openAddPayment}
             onEditPayment={openEditPayment}
             onAddEventForDate={openAddEvent}
             onEditEvent={openEditEvent}
@@ -513,7 +531,10 @@ export default function App() {
             onRenameCategory={handleRenameCategory}
             onRemoveCategory={handleRemoveCategory}
             onImportBackup={handleImportBackup}
-            onOpenHadith={() => setHadithOpen(true)}
+            onOpenHadith={() => {
+              setCurrentHadith(getNextHadith());
+              setHadithOpen(true);
+            }}
             onNotify={notify}
           />
         )}
@@ -543,7 +564,7 @@ export default function App() {
       />
 
       <HadithModal
-        hadith={dailyHadith}
+        hadith={currentHadith}
         open={hadithOpen}
         onClose={() => setHadithOpen(false)}
       />

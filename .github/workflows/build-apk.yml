@@ -54,7 +54,7 @@ jobs:
       - name: Set Android versionCode and versionName
         run: |
           VERSION_CODE="${{ github.run_number }}"
-          VERSION_NAME="1.0.${{ github.run_number }}"
+          VERSION_NAME="2.0"
           sed -i "s/versionCode [0-9]\+/versionCode ${VERSION_CODE}/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
           grep -E "applicationId|minSdkVersion|targetSdkVersion|versionCode|versionName" android/app/build.gradle
@@ -148,7 +148,7 @@ jobs:
 
           KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
           ALIGNED_APK="$RUNNER_TEMP/aligned.apk"
-          APK_NAME="Daily-Expense-v1.0.${{ github.run_number }}.apk"
+          APK_NAME="Daily-Expense-v2.0.apk"
 
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "Using persistent release keystore from GitHub Secrets."
@@ -208,10 +208,15 @@ jobs:
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Daily Expense v1.0.${{ github.run_number }}
+          tag_name: v2.0
+          name: Daily Expense v2.0
           body: |
-            Installable **signed Release APK** for **Daily Expense** (offline-first PKR expense tracker with Hijri dates, Urdu Hadiths, Calendar events, Reports, and Excel/PDF backup).
+            Installable **signed Release APK** for **Daily Expense v2.0** (offline-first PKR expense tracker with Hijri dates, Urdu Hadiths, Calendar events, Reports, and Excel/PDF backup).
+
+            ### What's new in v2.0
+            - Renamed **Payment in / Payment out** to **Cash in / Cash out** across Home, the add-entry popup, and Reports filters
+            - Removed **Cash in / Cash out** quick-add buttons from the **Calendar** screen
+            - Hadith popup now rotates to the next verified Urdu Hadith every time the app opens
 
             - Built as a **non-debuggable release** APK
             - Verified with `zipalign` and `apksigner` (**v1 + v2 + v3** signatures, Android 6.0+)

@@ -38,7 +38,7 @@ export const HadithModal: React.FC<HadithModalProps> = ({hadith, open, onClose})
             lang="ur"
             className="font-urdu text-[19px] font-semibold text-[#E9C46A] leading-[2]"
           >
-            آج کی حدیث
+            حدیثِ نبوی ﷺ
           </h2>
         </div>
 

@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
 import {CalendarPlus, ChevronLeft, ChevronRight} from 'lucide-react';
-import type {CalendarEvent, Payment, PaymentDirection} from '../types/expense';
+import type {CalendarEvent, Payment} from '../types/expense';
 import {formatCompactPKR, formatPKR, roundMoney} from '../utils/currency';
 import {
   formatEnglishDate,
@@ -17,7 +17,6 @@ interface CalendarScreenProps {
   payments: Payment[];
   events: CalendarEvent[];
   resolveNames: (p: Payment) => {ptName: string; catName: string};
-  onAddPaymentForDate: (direction: PaymentDirection, date: string) => void;
   onEditPayment: (payment: Payment) => void;
   onAddEventForDate: (date: string) => void;
   onEditEvent: (event: CalendarEvent) => void;
@@ -35,7 +34,6 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
   payments,
   events,
   resolveNames,
-  onAddPaymentForDate,
   onEditPayment,
   onAddEventForDate,
   onEditEvent,
@@ -317,22 +315,6 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => onAddPaymentForDate('in', selectedDate)}
-                className="min-h-[44px] rounded-[12px] bg-[#12704A] text-white text-[13.5px] font-semibold hover:bg-[#0E5A3B] transition-colors whitespace-nowrap"
-              >
-                + Payment in
-              </button>
-              <button
-                type="button"
-                onClick={() => onAddPaymentForDate('out', selectedDate)}
-                className="min-h-[44px] rounded-[12px] bg-[#B3362B] text-white text-[13.5px] font-semibold hover:bg-[#9B2C22] transition-colors whitespace-nowrap"
-              >
-                - Payment out
-              </button>
-            </div>
           </div>
 
           {/* Events for selected day */}
@@ -392,7 +374,7 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({
               <div className="bg-white rounded-[18px] border border-[#E6E3D8]/90 px-4 py-7 text-center">
                 <p className="text-sm font-semibold text-[#17241F]">No payments on this day</p>
                 <p className="text-[13px] text-[#56635D] mt-1">
-                  Use the buttons above to add an entry for {formatEnglishDate(selectedDate)}.
+                  No entries recorded for {formatEnglishDate(selectedDate)}.
                 </p>
               </div>
             ) : (
