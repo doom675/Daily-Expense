@@ -1,0 +1,6 @@
+{
+  "name": "Daily Expense",
+  "description": "Offline-first personal expense tracker for Pakistan in PKR with Hijri dates, reports, and Excel/PDF backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
