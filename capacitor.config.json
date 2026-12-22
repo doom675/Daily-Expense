@@ -1,0 +1,8 @@
+{
+  "appId": "com.dailyexpense.pk",
+  "appName": "Daily Expense",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
